@@ -17,8 +17,7 @@ function RegisterForm() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [kycValue, setKycValue] = useState("");
-  const [referralCode, setReferralCode] = useState(refFromUrl);
-  const [showReferral, setShowReferral] = useState(Boolean(refFromUrl));
+  const [referralCode, setReferralCode] = useState(refFromUrl.toUpperCase());
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +29,7 @@ function RegisterForm() {
     if (!name.trim()) return setError("Enter your name");
     if (!phone.trim()) return setError("Enter your mobile number");
     if (!password) return setError("Choose a password");
+    if (!referralCode.trim()) return setError("Enter a referral code. You need one to create an account.");
     if (!agreed) return setError("Accept the terms to continue");
 
     setBusy(true);
@@ -86,21 +86,11 @@ function RegisterForm() {
             />
           )}
 
-          {showReferral ? (
-            <ShellInput
-              value={referralCode}
-              onChange={(v) => setReferralCode(v.toUpperCase())}
-              placeholder="Referral code"
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowReferral(true)}
-              className="text-[14px] font-medium text-[var(--accent)]"
-            >
-              Have a referral code?
-            </button>
-          )}
+          <ShellInput
+            value={referralCode}
+            onChange={(v) => setReferralCode(v.toUpperCase())}
+            placeholder="Referral code (required)"
+          />
 
           <div className="pt-1">
             <Check

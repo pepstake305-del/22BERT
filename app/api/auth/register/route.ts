@@ -51,32 +51,35 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "That phone number already has an account" }, { status: 409 });
   }
 
-  // A referral code attributes the player to a partner permanently, and there
-  // is no second chance at it: commission is paid on every deposit this player
-  // ever makes, or on none of them.
+  // Every player signs up under a partner: no referral code, no account. The
+  // code attributes the player to that partner permanently (the database
+  // refuses to clear or change it afterwards), because commission is paid on
+  // every deposit this player ever makes, or on none of them.
   //
-  // So a code that does not match is refused rather than ignored. It used to
-  // fall through to null, which meant a single mistyped character silently
-  // cost a partner every cedi that player would go on to earn them, with
-  // nobody told. The field is optional -- clearing it registers fine.
-  let referredBy: string | null = null;
+  // A code that does not match is refused rather than ignored, so a mistyped
+  // character can never silently cost a partner the player.
   const code = referralCode?.trim().toUpperCase();
-  if (code) {
-    const { data: partner } = await supabase
-      .from("sub_admins")
-      .select("id")
-      .eq("referral_code", code)
-      .maybeSingle();
-
-    if (!partner) {
-      console.warn("[register] referral code not recognised", code);
-      return NextResponse.json(
-        { error: "That referral code was not recognised. Check it, or clear the field to sign up without one." },
-        { status: 400 },
-      );
-    }
-    referredBy = partner.id;
+  if (!code) {
+    return NextResponse.json(
+      { error: "Enter a referral code. You need one to create an account." },
+      { status: 400 },
+    );
   }
+
+  const { data: partner } = await supabase
+    .from("sub_admins")
+    .select("id")
+    .eq("referral_code", code)
+    .maybeSingle();
+
+  if (!partner) {
+    console.warn("[register] referral code not recognised", code);
+    return NextResponse.json(
+      { error: "That referral code was not recognised. Check it and try again." },
+      { status: 400 },
+    );
+  }
+  const referredBy: string = partner.id;
 
   const passwordHash = await bcrypt.hash(password, 10);
 
